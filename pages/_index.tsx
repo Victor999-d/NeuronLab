@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Activity, BrainCircuit, ChevronDown, ChevronLeft, CircleHelp, Code2, Cpu, FlaskConical, Gauge, GraduationCap, Layers3, Menu, Moon, Play, RotateCcw, Settings2, Sparkles, Sun, Target, TrendingDown, Zap } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Activity, BrainCircuit, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Code2, Cpu, FlaskConical, Gauge, GraduationCap, Layers3, Moon, Play, RotateCcw, Settings2, Sparkles, Sun, Target, TrendingDown, Zap, Trash2, BookOpen, Save } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -12,6 +12,8 @@ const navItems = [
   { label: "Aprender", icon: GraduationCap },
   { label: "Histórico", icon: Activity },
 ];
+
+type Experiment = { id: number; date: string; dataset: DatasetName; architecture: string; epochs: number; rate: number; loss: number; accuracy: number };
 
 export default function HomePage() {
   const [collapsed, setCollapsed] = useState(false);
@@ -27,6 +29,14 @@ export default function HomePage() {
   const [dark, setDark] = useState(true);
   const [activeTab, setActiveTab] = useState("network");
   const [hiddenNeurons, setHiddenNeurons] = useState("4");
+  const [experiments, setExperiments] = useState<Experiment[]>([]);
+  const [learningStep, setLearningStep] = useState(0);
+  useEffect(() => {
+    try { const saved = localStorage.getItem("neuronlab-experiments-v1"); if (saved) setExperiments(JSON.parse(saved)); } catch { /* armazenamento local indisponível */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem("neuronlab-experiments-v1", JSON.stringify(experiments)); } catch { /* armazenamento local indisponível */ }
+  }, [experiments]);
   const data = DATASETS[dataset];
   const currentTarget = data.find(d => d.x[0] === input[0] && d.x[1] === input[1])?.y[0];
   const currentLoss = history.length ? history[history.length - 1].loss : null;
@@ -41,7 +51,12 @@ export default function HomePage() {
   };
   const train = () => {
     const next = new NeuralEngine([2, Number(hiddenNeurons), 1]);
-    const points = next.train(data, Math.max(100, Math.min(20000, Number(epochs) || 3000)), Math.max(0.001, Math.min(1, Number(rate) || 0.35)));
+    const epochCount = Math.max(100, Math.min(20000, Number(epochs) || 3000));
+    const learningRate = Math.max(0.001, Math.min(1, Number(rate) || 0.35));
+    const points = next.train(data, epochCount, learningRate);
+    const finalLoss = points[points.length - 1]?.loss ?? next.loss(data);
+    const score = Math.round(data.filter(ex => (next.forward(ex.x)[0] >= 0.5 ? 1 : 0) === ex.y[0]).length / data.length * 100);
+    setExperiments(prev => [{ id: Date.now(), date: new Date().toISOString(), dataset, architecture: `2–${hiddenNeurons}–1`, epochs: epochCount, rate: learningRate, loss: finalLoss, accuracy: score }, ...prev].slice(0, 20));
     setEngine(next);
     setHistory(points);
     setTrained(true);
@@ -170,6 +185,23 @@ export default function HomePage() {
                 <div><span>03</span><div><b>Erro</b><p>A previsão é comparada com o valor esperado.</p></div><i>↗</i></div>
                 <div><span>04</span><div><b>Backpropagation</b><p>Os pesos são ajustados para reduzir o erro.</p></div><i>↗</i></div>
               </div>
+            </div>
+          </section>
+          <section className={styles.learningGrid}>
+            <div className={styles.panel}>
+              <div className={styles.panelHeader}><div><div className={styles.panelTitle}><BookOpen size={16}/> Modo de aprendizagem</div><p>Avance pelas etapas para compreender o que acontece dentro da rede.</p></div><span className={styles.chartBadge}>ETAPA {learningStep + 1}/4</span></div>
+              <div className={styles.lessonProgress}><span style={{ width: `${(learningStep + 1) * 25}%` }}/></div>
+              <div className={styles.lessonBody}><span>0{learningStep + 1}</span><div><b>{["Entrada dos dados", "Propagação directa", "Cálculo do erro", "Backpropagation"][learningStep]}</b><p>{[
+                "A rede recebe dois valores de entrada. No exemplo XOR, cada entrada pode ser 0 ou 1 e o conjunto de treino contém quatro combinações.",
+                "Cada neurónio calcula a soma ponderada das entradas com o seu bias e aplica a função Sigmoid para produzir uma activação entre 0 e 1.",
+                "A saída prevista é comparada com o valor esperado. O erro quadrático médio (MSE) resume a diferença entre as previsões e os resultados correctos.",
+                "O erro propaga-se da saída para as camadas anteriores. Os gradientes ajustam pesos e bias para tentar reduzir o erro nas iterações seguintes."
+              ][learningStep]}</p></div></div>
+              <div className={styles.lessonActions}><Button variant="outline" size="sm" onClick={() => setLearningStep(v => Math.max(0, v - 1))} disabled={learningStep === 0}>Anterior</Button><Button size="sm" onClick={() => setLearningStep(v => Math.min(3, v + 1))} disabled={learningStep === 3}>Próxima etapa <ChevronRight size={14}/></Button></div>
+            </div>
+            <div className={styles.panel}>
+              <div className={styles.panelHeader}><div><div className={styles.panelTitle}><Save size={16}/> Histórico de experiências</div><p>Os últimos 20 treinos ficam guardados neste navegador.</p></div><button className={styles.moreButton} onClick={() => setExperiments([])} title="Limpar histórico" aria-label="Limpar histórico"><Trash2 size={15}/></button></div>
+              {experiments.length ? <div className={styles.experimentList}>{experiments.map(item => <div className={styles.experiment} key={item.id}><div><b>{item.dataset} <span>{item.architecture}</span></b><small>{new Date(item.date).toLocaleString("pt-PT")} · {item.epochs.toLocaleString("pt-PT")} épocas · η {item.rate}</small></div><div className={styles.experimentStats}><b>{item.loss.toFixed(5)}</b><small>MSE · {item.accuracy}% acerto</small></div></div>)}</div> : <div className={styles.historyEmpty}><Activity size={20}/><b>Ainda sem experiências guardadas</b><span>Treine um modelo para criar o primeiro registo.</span></div>}
             </div>
           </section>
           <footer className={styles.footer}><span>NEURONLAB <b>·</b> LABORATÓRIO DE INTELIGÊNCIA ARTIFICIAL</span><span><span className={styles.footerDot}/> Motor de cálculo executado localmente</span></footer>
