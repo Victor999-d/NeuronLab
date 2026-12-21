@@ -1,0 +1,10 @@
+{
+  "name": "NeuronLab — Laboratório de Redes Neuronais",
+  "short_name": "NeuronLab",
+  "description": "Aprenda, visualize e treine redes neuronais de forma interactiva.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b100f",
+  "theme_color": "#0b100f",
+  "lang": "pt-AO"
+}
