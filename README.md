@@ -34,3 +34,12 @@ Laboratório interactivo para aprender e experimentar redes neuronais artificiai
 - Treino executado no fio principal do navegador.
 
 MVP em desenvolvimento. Arquitectura configurável, inspector de pesos/activação e treino XOR foram verificados no preview; continuar a validar os restantes conjuntos e casos extremos.
+
+
+## Funcionalidades recentes
+
+- **Histórico persistente de experiências:** os últimos 20 treinos são guardados no armazenamento local do navegador, com conjunto de dados, arquitectura, épocas, taxa de aprendizagem, MSE e precisão. Os registos não são sincronizados entre dispositivos.
+- **Modo de aprendizagem:** percurso interactivo em quatro etapas — entrada dos dados, propagação directa, cálculo do erro e backpropagation.
+- **Arquitectura configurável:** rede 2–N–1 com 2 a 8 neurónios na camada oculta e inspector de activações e pesos.
+
+> Nota: o histórico guarda métricas dos treinos, não os pesos completos dos modelos; a rede continua a usar uma única camada oculta nesta versão.
