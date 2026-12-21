@@ -3,7 +3,9 @@
 Laboratório interactivo para aprender e experimentar redes neuronais artificiais.
 
 ## Funcionalidades actuais
-- Rede neuronal feed-forward com arquitectura inicial 2–4–1.
+- Rede neuronal feed-forward com arquitectura configurável 2–N–1 (2 a 8 neurónios na camada oculta).
+- Diagrama dinâmico das ligações neuronais.
+- Inspecção de activações por camada e pesos por neurónio.
 - Propagação directa com activação Sigmoid.
 - Treino por backpropagation e descida do gradiente estocástico (SGD).
 - Conjuntos de dados XOR, AND e OR.
@@ -19,16 +21,16 @@ Laboratório interactivo para aprender e experimentar redes neuronais artificiai
 - `static/manifest.json`: metadados iniciais da aplicação web instalável.
 
 ## Conceitos
-1. **Entrada:** apresenta os valores à rede.
+1. **Entrada:** apresenta os dados à rede.
 2. **Propagação directa:** calcula somas ponderadas e activações.
 3. **Perda (MSE):** mede a diferença entre previsão e alvo.
 4. **Backpropagation:** calcula gradientes e ajusta pesos e biases.
 
 ## Limitações conhecidas
-- Arquitectura fixa em 2–4–1.
-- Apenas Sigmoid nesta versão.
+- Uma camada oculta configurável nesta versão.
+- Apenas Sigmoid.
 - Histórico de treino mantido apenas durante a sessão.
 - Manifesto PWA ainda requer integração no documento e recursos visuais.
 - Treino executado no fio principal do navegador.
 
-MVP inicial em desenvolvimento. A interface e o treino XOR foram verificados no ambiente de pré-visualização; os restantes conjuntos e casos extremos continuam a necessitar de validação.
+MVP em desenvolvimento. Arquitectura configurável, inspector de pesos/activação e treino XOR foram verificados no preview; continuar a validar os restantes conjuntos e casos extremos.
