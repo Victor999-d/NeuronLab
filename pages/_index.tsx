@@ -119,7 +119,7 @@ export default function HomePage() {
               <div className={styles.networkLegend}><span><i className={styles.legendInput}/> Entrada</span><span><i className={styles.legendHidden}/> Camada oculta</span><span><i className={styles.legendOutput}/> Saída</span></div>
               <div className={styles.networkCanvas}>
                 <div className={styles.layerLabels}><span>INPUT</span><span>HIDDEN LAYER</span><span>OUTPUT</span></div>
-                <svg viewBox="0 0 500 420" role="img" aria-label="Diagrama da rede neuronal com duas entradas, quatro neurónios ocultos e uma saída">
+                <svg viewBox="0 0 500 420" role="img" aria-label={`Diagrama da rede neuronal com duas entradas, ${hiddenNeurons} neurónios ocultos e uma saída`}>
                   {edges.map((edge, i) => <line key={i} x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} className={styles.edge} strokeWidth={Math.min(3, 0.8 + Math.abs(edge.weight) * 1.5)} opacity={0.18 + Math.min(.48, Math.abs(edge.weight) * .3)} />)}
                   {nodeYs.map((ys, l) => ys.map((y, i) => {
                     const active = layers[l]?.[i] ?? 0;
