@@ -26,6 +26,7 @@ export default function HomePage() {
   const [runCount, setRunCount] = useState(0);
   const [dark, setDark] = useState(true);
   const [activeTab, setActiveTab] = useState("network");
+  const [hiddenNeurons, setHiddenNeurons] = useState("4");
   const data = DATASETS[dataset];
   const currentTarget = data.find(d => d.x[0] === input[0] && d.x[1] === input[1])?.y[0];
   const currentLoss = history.length ? history[history.length - 1].loss : null;
@@ -39,7 +40,7 @@ export default function HomePage() {
     setRunCount(v => v + 1);
   };
   const train = () => {
-    const next = new NeuralEngine([2, 4, 1]);
+    const next = new NeuralEngine([2, Number(hiddenNeurons), 1]);
     const points = next.train(data, Math.max(100, Math.min(20000, Number(epochs) || 3000)), Math.max(0.001, Math.min(1, Number(rate) || 0.35)));
     setEngine(next);
     setHistory(points);
@@ -48,7 +49,7 @@ export default function HomePage() {
     setRunCount(v => v + 1);
   };
   const reset = () => {
-    setEngine(new NeuralEngine([2, 4, 1]));
+    setEngine(new NeuralEngine([2, Number(hiddenNeurons), 1]));
     setPrediction(null);
     setHistory([]);
     setTrained(false);
@@ -59,10 +60,18 @@ export default function HomePage() {
     setPrediction(null);
     setHistory([]);
     setTrained(false);
-    setEngine(new NeuralEngine([2, 4, 1]));
+    setEngine(new NeuralEngine([2, Number(hiddenNeurons), 1]));
+  };
+  const chooseArchitecture = (value: string) => {
+    setHiddenNeurons(value);
+    setEngine(new NeuralEngine([2, Number(value), 1]));
+    setPrediction(null);
+    setHistory([]);
+    setTrained(false);
   };
   const nodeX = [68, 250, 432];
-  const nodeYs = [[104, 224], [68, 164, 260, 356], [212]];
+  const distribute = (count: number) => Array.from({ length: count }, (_, i) => count === 1 ? 212 : 42 + i * (336 / (count - 1)));
+  const nodeYs = [[104, 224], distribute(Number(hiddenNeurons)), [212]];
   const layers = engine.activations;
   const edges = engine.weights.flatMap((layer, l) => layer.flatMap((row, j) => row.map((weight, i) => ({ x1: nodeX[l], y1: nodeYs[l][i], x2: nodeX[l + 1], y2: nodeYs[l + 1][j], weight }))));
   const setBit = (index: number, value: string) => setInput(prev => prev.map((v, i) => i === index ? Number(value) : v));
@@ -106,7 +115,7 @@ export default function HomePage() {
 
           <section className={styles.workspaceGrid}>
             <div className={styles.panel}>
-              <div className={styles.panelHeader}><div><div className={styles.panelTitle}>Arquitectura da rede <span className={styles.pill}>2–4–1</span></div><p>Visualização em tempo real das ligações neuronais</p></div><button className={styles.moreButton}><Settings2 size={17}/></button></div>
+              <div className={styles.panelHeader}><div><div className={styles.panelTitle}>Arquitectura da rede <span className={styles.pill}>2–{hiddenNeurons}–1</span></div><p>Visualização em tempo real das ligações neuronais</p></div><button className={styles.moreButton}><Settings2 size={17}/></button></div>
               <div className={styles.networkLegend}><span><i className={styles.legendInput}/> Entrada</span><span><i className={styles.legendHidden}/> Camada oculta</span><span><i className={styles.legendOutput}/> Saída</span></div>
               <div className={styles.networkCanvas}>
                 <div className={styles.layerLabels}><span>INPUT</span><span>HIDDEN LAYER</span><span>OUTPUT</span></div>
@@ -117,15 +126,23 @@ export default function HomePage() {
                     return <g key={`${l}-${i}`}><circle cx={nodeX[l]} cy={y} r="19" className={styles.nodeRing}/><circle cx={nodeX[l]} cy={y} r="13" className={l === 0 ? styles.inputNode : l === 2 ? styles.outputNode : styles.hiddenNode} opacity={.35 + active * .65}/><text x={nodeX[l]} y={y + 4} textAnchor="middle" className={styles.nodeText}>{l === 0 ? input[i].toFixed(0) : active.toFixed(2)}</text></g>;
                   }))}
                 </svg>
-                <div className={styles.networkFooter}><span><i/> {trained ? "Modelo treinado" : "A aguardar execução"}</span><span>17 parâmetros ajustáveis</span></div>
+                <div className={styles.networkFooter}><span><i/> {trained ? "Modelo treinado" : "A aguardar execução"}</span><span>{4 * Number(hiddenNeurons) + 1} parâmetros ajustáveis</span></div>
               </div>
               <div className={styles.diagramActions}><div><b>Propagação directa</b><small>Os sinais percorrem a rede da esquerda para a direita.</small></div><Button variant="outline" size="sm" onClick={runPrediction}><Zap size={14}/> Executar rede</Button></div>
+              <div className={styles.inspector}>
+                <div className={styles.inspectorTabs}>
+                  <button className={activeTab === "network" ? styles.inspectorActive : ""} onClick={() => setActiveTab("network")}>Activação</button>
+                  <button className={activeTab === "weights" ? styles.inspectorActive : ""} onClick={() => setActiveTab("weights")}>Pesos</button>
+                </div>
+                {activeTab === "network" ? <div className={styles.inspectorValues}>{engine.activations.map((values, layer) => <div key={layer}><b>{layer === 0 ? "Entrada" : layer === engine.activations.length - 1 ? "Saída" : `Camada ${layer}`}</b><div>{values.map((value, i) => <span key={i}>{value.toFixed(3)}</span>)}</div></div>)}</div> : <div className={styles.weightList}>{engine.weights.map((matrix, layer) => <div key={layer}><b>Camada {layer + 1}</b>{matrix.map((row, neuron) => <p key={neuron}>N{neuron + 1}: {row.map(value => value.toFixed(3)).join(" · ")}</p>)}</div>)}</div>}
+              </div>
             </div>
 
             <div className={styles.rightColumn}>
               <div className={styles.panel}>
                 <div className={styles.panelHeader}><div><div className={styles.panelTitle}>Configuração do modelo</div><p>Defina os dados e parâmetros</p></div><Layers3 size={17}/></div>
                 <div className={styles.fieldGroup}><label>CONJUNTO DE DADOS</label><Select value={dataset} onValueChange={chooseDataset}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="XOR">XOR — Ou exclusivo</SelectItem><SelectItem value="AND">AND — E lógico</SelectItem><SelectItem value="OR">OR — Ou lógico</SelectItem></SelectContent></Select><small className={styles.fieldHint}>4 exemplos de treino binário</small></div>
+                <div className={styles.fieldGroup}><label>NEURÓNIOS NA CAMADA OCULTA</label><Select value={hiddenNeurons} onValueChange={chooseArchitecture}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{n} neurónios</SelectItem>)}</SelectContent></Select><small className={styles.fieldHint}>Arquitectura actual: 2–{hiddenNeurons}–1</small></div>
                 <div className={styles.fieldGroup}><label>ENTRADAS DO NEURÓNIO</label><div className={styles.inputPair}>{input.map((v, i) => <div key={i}><small>x{i + 1}</small><div className={styles.bitControl}><button onClick={() => setBit(i, "0")} className={v === 0 ? styles.bitActive : ""}>0</button><button onClick={() => setBit(i, "1")} className={v === 1 ? styles.bitActive : ""}>1</button></div></div>)}</div></div>
                 <div className={styles.fieldGroup}><label>TAXA DE APRENDIZAGEM</label><div className={styles.inlineInput}><Input value={rate} onChange={e => setRate(e.target.value)} inputMode="decimal"/><span>η</span></div></div>
                 <div className={styles.fieldGroup}><label>NÚMERO DE ÉPOCAS</label><Input value={epochs} onChange={e => setEpochs(e.target.value)} inputMode="numeric"/></div>
